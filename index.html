@@ -76,8 +76,8 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
 .modal-btn.cancel:hover{background:var(--surf3)}
 .modal-btn.danger{background:var(--red);border-color:var(--red);color:#fff}
 .modal-btn.danger:hover{opacity:.9}
-.reg-table td.reg-actions{white-space:nowrap;text-align:center;padding:2px;vertical-align:middle}
-.reg-actions-wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+.reg-table td.reg-actions{white-space:nowrap;text-align:center;padding:1px;vertical-align:middle}
+.reg-actions-wrap{display:flex;justify-content:center;align-items:center;gap:2px}
 .cell-edit-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid transparent;border-radius:4pt;background:transparent;color:#E07B1F;cursor:pointer;flex-shrink:0;transition:all .1s;padding:0}
 .cell-edit-btn:hover{background:#FFF4E6;color:#C5651A;border-color:#F5D4A0}
 .cell-edit-btn.save{color:var(--grn)}
@@ -93,7 +93,9 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
 .book-page,.book-page .panel{min-width:0}
 .form-grid{display:grid;align-items:end;gap:10px;border:0;min-width:0}
 #page-contacts .form-grid{grid-template-columns:repeat(5,minmax(0,1fr)) max-content}
-#page-companies .form-grid{grid-template-columns:repeat(3,minmax(0,2fr)) minmax(0,1fr) max-content}
+/* Организация без изменений; адрес получает ширину, снятую с сайта и типа. */
+#page-companies .form-grid{grid-template-columns:minmax(0,2fr) minmax(0,3.5fr) minmax(0,1fr) minmax(58px,.5fr) max-content}
+#page-companies .form-select{padding-inline:4px 0}
 .form-group{min-width:0}
 .form-actions{display:flex;justify-content:flex-end}
 .btn-add{width:auto;height:32px;white-space:nowrap}
@@ -108,21 +110,23 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
 .ac-name{font-size:12px;color:var(--tx);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac-empty{padding:6px 9px;color:var(--tx3);font-size:12px}
 .ph.reg-ph{justify-content:space-between}
-.reg-table{--actions-width:62px}
 .reg-table th{top:77px;white-space:normal;overflow-wrap:anywhere}
 .reg-head{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;vertical-align:middle}
 .reg-head span{min-width:0}
 .reg-table td{text-align:left;overflow-wrap:anywhere}
 .reg-table .reg-mono{white-space:normal}
-.reg-table .reg-actions-wrap{flex-direction:row}
 .reg-table .form-input,.reg-table .form-select{height:26px;font-size:11px}
 .reg-table tr.editing td{background:var(--acc-bg)}
-.reg-table .col-actions{width:var(--actions-width)}
-/* Проценты на col поддерживаются табличной раскладкой; действий касается остаток. */
-#page-companies col:not(.col-type,.col-actions){width:26.5%}
-#page-companies .col-type{width:13.25%}
-#page-companies .col-actions{width:auto}
-.reg-link{color:var(--acc)}
+/* Две кнопки по 20px, зазор 2px и по 1px отступа — одинаково на обеих вкладках. */
+.reg-table .col-actions{width:44px}
+/* Адрес — единственная колонка без заданной ширины, занимает остаток. */
+#page-companies .col-Name{width:26.5%}
+#page-companies .col-website{width:13.25%}
+#page-companies .col-type{width:4.4167%}
+#page-companies .cell-type{padding-inline:3px;font-size:11px}
+#page-companies th.cell-type{font-size:9px}
+#page-companies .cell-type .reg-sort-btn{width:12px}
+.reg-link{display:block;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reg-email{display:inline-flex;align-items:center;gap:4px;max-width:100%}
 .reg-email-text{min-width:0}
 .copy-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;border:1px solid transparent;border-radius:4pt;background:transparent;color:var(--tx3);cursor:pointer;padding:0}
@@ -134,18 +138,34 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
 .modal-overlay:not([open]){display:none}
 .modal-overlay::backdrop{background:transparent}
 .modal-box{max-height:calc(100% - 24px);overflow:auto}
+@media (max-width:950px){
+  #page-companies .col-type{width:42px}
+}
 @media (max-width:740px){
-  #page-contacts .form-grid,#page-companies .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+  #page-contacts .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+  #page-companies .form-grid{
+    grid-template-columns:minmax(0,1fr) minmax(58px,.55fr) minmax(0,1.65fr);
+    grid-template-areas:'name address address' 'website type actions';
+  }
+  #page-companies .field-Name{grid-area:name}
+  #page-companies .field-address{grid-area:address}
+  #page-companies .field-website{grid-area:website}
+  #page-companies .field-type{grid-area:type}
+  #page-companies .form-actions{grid-area:actions}
+  #page-companies .btn-add{padding-inline:10px}
+}
+@media (max-width:350px){
+  #page-companies .form-grid{grid-template-areas:'name address address' 'website type .' 'actions actions actions'}
 }
 @media (max-width:620px){
-  .reg-table{--actions-width:50px}
   .reg-table th,.reg-table td{padding-left:4px;padding-right:4px}
   .reg-table th{letter-spacing:0;font-size:9px}
   .reg-head{gap:1px}
   .reg-sort-btn{width:14px}
-  #page-companies col:not(.col-type,.col-actions){width:24%}
-  #page-companies .col-type{width:12%}
-  #page-companies td:nth-child(4) .form-select{padding-left:2px;padding-right:0}
+  #page-companies .col-Name{width:24%}
+  #page-companies .col-website{width:12%}
+  #page-companies :is(.cell-Name,.cell-website) .reg-head{flex-direction:column;gap:0}
+  #page-companies .cell-type .form-select{padding-left:2px}
 }
 </style>
 </head>
@@ -177,7 +197,7 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
   <span class="conn-lbl" id="connLbl">Ожидание Grist…</span>
 </div>
 <div id="copyStatus" class="sr-only" role="status"></div>
-<footer class="ver-footer">v0.02.0</footer>
+<footer class="ver-footer">v0.03.0</footer>
 
 <template id="pageTemplate">
   <section class="book-page" role="tabpanel">
@@ -292,7 +312,7 @@ function displayValue(field, value) {
   return value == null ? '' : String(value);
 }
 function fillOptions(control, choices, selected) {
-  control.add(new Option('— Не выбрано —', ''));
+  control.add(new Option('—', ''));
   if (selected && !choices.includes(selected)) control.add(new Option(selected, selected));
   for (const value of choices) control.add(new Option(value, value));
   control.value = selected;
@@ -464,7 +484,7 @@ function mount(key, spec) {
   const actions = st.addBtn.parentElement;
   for (const field of spec.fields) {
     const group = document.createElement('div');
-    group.className = 'form-group';
+    group.className = `form-group field-${field.id}`;
     const label = document.createElement('label');
     const input = editor(field, '', `${key}-new-${field.id}`);
     label.className = 'form-label';
@@ -475,9 +495,10 @@ function mount(key, spec) {
     st.addEditors[field.id] = input;
 
     const dataCol = document.createElement('col');
-    if (field.type === 'Choice') dataCol.className = 'col-type';
+    dataCol.className = `col-${field.id}`;
     st.cols.append(dataCol);
     const th = document.createElement('th');
+    th.className = `cell-${field.id}`;
     const head = document.createElement('span');
     const heading = document.createElement('span');
     th.scope = 'col';
@@ -633,6 +654,7 @@ function renderCell(td, field, value) {
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.title = text;
     link.textContent = text;
     td.append(link);
   } else {
@@ -645,6 +667,7 @@ function makeRow(st, row) {
   tr.classList.toggle('editing', Boolean(edit));
   for (const field of st.spec.fields) {
     const td = tr.insertCell();
+    td.className = `cell-${field.id}`;
     if (edit) td.append(editorNode(edit.editors[field.id]));
     else renderCell(td, field, row[field.id]);
   }
