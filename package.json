@@ -1,6 +1,6 @@
 {
   "name": "widget-company-contact-book",
-  "version": "0.01.0",
+  "version": "0.02.0",
   "private": true,
   "description": "Справочник контактов и компаний для Grist"
 }

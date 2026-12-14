@@ -91,28 +91,61 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:4pt}
 .book-page,.book-page .panel{min-width:0}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;border:0;min-width:0;margin-bottom:10px}
+.form-grid{display:grid;align-items:end;gap:10px;border:0;min-width:0}
+#page-contacts .form-grid{grid-template-columns:repeat(5,minmax(0,1fr)) max-content}
+#page-companies .form-grid{grid-template-columns:repeat(3,minmax(0,2fr)) minmax(0,1fr) max-content}
 .form-group{min-width:0}
 .form-actions{display:flex;justify-content:flex-end}
-.btn-add{width:auto}
+.btn-add{width:auto;height:32px;white-space:nowrap}
+.ac-wrap{position:relative}
+.ac-wrap:focus-within{z-index:6}
+.ac-wrap .form-input{padding-right:28px}
+.ac-clear-btn{position:absolute;top:50%;right:6px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:18px;height:18px;border:none;border-radius:50%;background:transparent;color:var(--red);cursor:pointer;padding:0;transition:all .12s}
+.ac-clear-btn:hover{background:var(--red-bg);color:var(--red)}
+.ac-drop{position:absolute;top:calc(100% + 2px);left:0;right:0;background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);z-index:100;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.ac-item{padding:6px 9px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.ac-item:hover,.ac-item[aria-selected="true"]{background:var(--acc-bg)}
+.ac-name{font-size:12px;color:var(--tx);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-empty{padding:6px 9px;color:var(--tx3);font-size:12px}
 .ph.reg-ph{justify-content:space-between}
+.reg-table{--actions-width:62px}
 .reg-table th{top:77px;white-space:normal;overflow-wrap:anywhere}
+.reg-head{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;vertical-align:middle}
+.reg-head span{min-width:0}
 .reg-table td{text-align:left;overflow-wrap:anywhere}
 .reg-table .reg-mono{white-space:normal}
 .reg-table .reg-actions-wrap{flex-direction:row}
 .reg-table .form-input,.reg-table .form-select{height:26px;font-size:11px}
 .reg-table tr.editing td{background:var(--acc-bg)}
-.reg-table th{text-align:left}
-.reg-table .col-actions{width:62px}
+.reg-table .col-actions{width:var(--actions-width)}
+/* Проценты на col поддерживаются табличной раскладкой; действий касается остаток. */
+#page-companies col:not(.col-type,.col-actions){width:26.5%}
+#page-companies .col-type{width:13.25%}
+#page-companies .col-actions{width:auto}
+.reg-link{color:var(--acc)}
+.reg-email{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.reg-email-text{min-width:0}
+.copy-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;border:1px solid transparent;border-radius:4pt;background:transparent;color:var(--tx3);cursor:pointer;padding:0}
+.copy-btn:hover{background:var(--acc-bg);border-color:var(--acc-brd);color:var(--acc)}
+.copy-btn.copied{color:var(--grn)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .book-error{padding:7px 12px;color:var(--red);background:var(--red-bg);border-bottom:1px solid var(--red-brd);overflow-wrap:anywhere}
 .modal-overlay{width:100%;height:100%;max-width:none;max-height:none;border:0}
 .modal-overlay:not([open]){display:none}
 .modal-overlay::backdrop{background:transparent}
 .modal-box{max-height:calc(100% - 24px);overflow:auto}
+@media (max-width:740px){
+  #page-contacts .form-grid,#page-companies .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+}
 @media (max-width:620px){
+  .reg-table{--actions-width:50px}
   .reg-table th,.reg-table td{padding-left:4px;padding-right:4px}
-  .reg-table .col-actions{width:50px}
   .reg-table th{letter-spacing:0;font-size:9px}
+  .reg-head{gap:1px}
+  .reg-sort-btn{width:14px}
+  #page-companies col:not(.col-type,.col-actions){width:24%}
+  #page-companies .col-type{width:12%}
+  #page-companies td:nth-child(4) .form-select{padding-left:2px;padding-right:0}
 }
 </style>
 </head>
@@ -143,20 +176,22 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
   <div class="conn-dot" id="connDot"></div>
   <span class="conn-lbl" id="connLbl">Ожидание Grist…</span>
 </div>
-<footer class="ver-footer">v0.01.0</footer>
+<div id="copyStatus" class="sr-only" role="status"></div>
+<footer class="ver-footer">v0.02.0</footer>
 
 <template id="pageTemplate">
   <section class="book-page" role="tabpanel">
     <div class="panel">
       <div class="ph"><span class="ph-title" data-part="addTitle"></span></div>
       <form class="pb">
-        <fieldset class="form-grid" disabled></fieldset>
-        <div class="form-actions">
-          <button class="btn-add" type="submit" disabled>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span data-part="addLabel"></span>
-          </button>
-        </div>
+        <fieldset class="form-grid" disabled>
+          <div class="form-actions">
+            <button class="btn-add" type="submit" disabled>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-part="addLabel"></span>
+            </button>
+          </div>
+        </fieldset>
       </form>
     </div>
     <div class="panel">
@@ -207,9 +242,13 @@ const icons = {
   remove: '<path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/>',
   save: '<path d="m5 12 4 4L19 6"/>',
   cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
-  asc: '<path d="m7 14 5-5 5 5"/>',
-  desc: '<path d="m7 10 5 5 5-5"/>'
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'
 };
+// Та же стрелка (линия + шеврон), что в журнале корреспонденции.
+function sortIcon(asc) {
+  const path = asc ? 'M5 11V1M1 5l4-4 4 4' : 'M5 1v10M1 7l4 4 4-4';
+  return `<svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="${path}"/></svg>`;
+}
 function icon(name, size = 12) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 }
@@ -217,6 +256,7 @@ const $ = id => document.getElementById(id);
 const main = $('main');
 const modal = $('modalOverlay');
 const states = {};
+const companyPickers = new WeakMap();
 const collator = new Intl.Collator('ru', {sensitivity: 'base', numeric: true});
 let companyNames = new Map();
 let active = 'contacts';
@@ -240,7 +280,7 @@ function button(label, className, glyph, onclick) {
   btn.className = className;
   btn.title = label;
   btn.setAttribute('aria-label', label);
-  btn.innerHTML = icon(glyph);
+  if (glyph) btn.innerHTML = icon(glyph);
   btn.addEventListener('click', onclick);
   return btn;
 }
@@ -251,18 +291,123 @@ function displayValue(field, value) {
   if (field.type === 'Ref:Companies') return value ? (companyNames.get(value) ?? `#${value}`) : '';
   return value == null ? '' : String(value);
 }
-function fillOptions(control, field, selected) {
-  const ref = field.type === 'Ref:Companies';
-  const choices = ref
-    ? Array.from(companyNames, ([id, name]) => [String(id), name]).sort((a, b) => collator.compare(a[1], b[1]))
-    : field.choices.map(value => [value, value]);
-  control.replaceChildren(new Option(ref ? '— Без компании —' : '— Не выбрано —', ''));
-  if (selected && !choices.some(([key]) => key === selected)) choices.unshift([selected, ref ? `#${selected}` : selected]);
-  for (const [key, label] of choices) control.add(new Option(label, key));
+function fillOptions(control, choices, selected) {
+  control.add(new Option('— Не выбрано —', ''));
+  if (selected && !choices.includes(selected)) control.add(new Option(selected, selected));
+  for (const value of choices) control.add(new Option(value, value));
   control.value = selected;
 }
+function mountCompanyPicker(input, value) {
+  const wrap = document.createElement('div');
+  const menu = document.createElement('div');
+  const clear = button('Очистить компанию', 'ac-clear-btn', 'cancel', () => {
+    input.focus();
+    select(0);
+  });
+  wrap.className = 'ac-wrap';
+  menu.className = 'ac-drop';
+  menu.id = `${input.id}-options`;
+  menu.setAttribute('role', 'listbox');
+  input.placeholder = 'Поиск организации…';
+  input.autocomplete = 'off';
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', menu.id);
+  clear.addEventListener('mousedown', event => event.preventDefault());
+  wrap.append(input, clear, menu);
+
+  let rowId = 0;
+  let options = [];
+  let highlighted = -1;
+  function close() {
+    menu.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+  function select(id) {
+    rowId = id;
+    input.value = id ? (companyNames.get(id) ?? `#${id}`) : '';
+    input.setCustomValidity('');
+    clear.hidden = !input.value;
+    close();
+  }
+  function open() {
+    const query = rowId ? '' : input.value.trim().toLocaleLowerCase('ru');
+    options = Array.from(companyNames, ([id, name]) => ({id, name}))
+      .filter(({name}) => !query || name.toLocaleLowerCase('ru').includes(query))
+      .sort((a, b) => collator.compare(a.name, b.name)).slice(0, 40);
+    highlighted = -1;
+    input.removeAttribute('aria-activedescendant');
+    menu.replaceChildren(...options.map(({id, name}, i) => {
+      const item = document.createElement('div');
+      const label = document.createElement('span');
+      item.className = 'ac-item';
+      item.id = `${menu.id}-${i}`;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+      label.className = 'ac-name';
+      label.textContent = name;
+      item.append(label);
+      item.addEventListener('mousedown', event => event.preventDefault());
+      item.addEventListener('click', () => select(id));
+      return item;
+    }));
+    if (!options.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ac-empty';
+      empty.textContent = 'Организации не найдены';
+      menu.append(empty);
+    }
+    menu.scrollTop = 0;
+    menu.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+  input.addEventListener('focus', open);
+  input.addEventListener('click', () => { if (menu.hidden) open(); });
+  input.addEventListener('input', () => {
+    rowId = 0;
+    clear.hidden = !input.value;
+    input.setCustomValidity('');
+    open();
+  });
+  wrap.addEventListener('focusout', event => {
+    if (!wrap.contains(event.relatedTarget)) close();
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (menu.hidden) open();
+      if (!options.length) return;
+      if (highlighted >= 0) menu.children[highlighted].setAttribute('aria-selected', 'false');
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      highlighted = highlighted < 0 ? (step === 1 ? 0 : options.length - 1)
+        : (highlighted + step + options.length) % options.length;
+      const option = menu.children[highlighted];
+      option.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', option.id);
+      if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop;
+      else if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight) {
+        menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight;
+      }
+    } else if (event.key === 'Enter' && !menu.hidden && highlighted >= 0) {
+      event.preventDefault();
+      select(options[highlighted].id);
+    } else if (event.key === 'Escape' && !menu.hidden) {
+      event.preventDefault();
+      close();
+    }
+  });
+  select(Number(value) || 0);
+  companyPickers.set(input, {
+    wrap, close, rowId: () => rowId, reset: () => select(0),
+    refresh() {
+      if (rowId && companyNames.has(rowId)) input.value = companyNames.get(rowId);
+      if (!menu.hidden) open();
+    }
+  });
+}
 function editor(field, value, id) {
-  const select = field.type === 'Ref:Companies' || field.type === 'Choice';
+  const select = field.type === 'Choice';
   const el = document.createElement(select ? 'select' : 'input');
   el.className = select ? 'form-select' : 'form-input';
   el.id = id;
@@ -270,11 +415,12 @@ function editor(field, value, id) {
   el.required = Boolean(field.required);
   el.setAttribute('aria-label', field.label);
   if (select) {
-    fillOptions(el, field, value ? String(value) : '');
+    fillOptions(el, field.choices, value ? String(value) : '');
   } else {
     el.type = 'text';
     if (field.inputMode) el.inputMode = field.inputMode;
     el.value = displayValue(field, value);
+    if (field.type === 'Ref:Companies') mountCompanyPicker(el, value);
     if (field.required) {
       el.addEventListener('input', () => el.setCustomValidity(''));
       el.addEventListener('change', () => el.setCustomValidity(el.value.trim() ? '' : 'Заполните это поле.'));
@@ -282,13 +428,18 @@ function editor(field, value, id) {
   }
   return el;
 }
+function editorNode(el) {
+  return companyPickers.get(el)?.wrap ?? el;
+}
 function getValues(st, editors) {
   const values = {};
   for (const field of st.spec.fields) {
     const el = editors[field.id];
+    const picker = companyPickers.get(el);
+    if (picker) el.setCustomValidity(el.value.trim() && !picker.rowId() ? 'Выберите компанию из списка или очистите поле.' : '');
     if (field.required) el.setCustomValidity(el.value.trim() ? '' : 'Заполните это поле.');
     if (!el.reportValidity()) return null;
-    values[field.id] = field.type === 'Ref:Companies' ? Number(el.value) : el.value.trim();
+    values[field.id] = picker ? picker.rowId() : el.value.trim();
   }
   return values;
 }
@@ -310,6 +461,7 @@ function mount(key, spec) {
   part('addLabel').textContent = spec.add;
   part('listTitle').textContent = spec.title;
   st.filter.setAttribute('aria-label', `Поиск: ${spec.title.toLowerCase()}`);
+  const actions = st.addBtn.parentElement;
   for (const field of spec.fields) {
     const group = document.createElement('div');
     group.className = 'form-group';
@@ -318,19 +470,25 @@ function mount(key, spec) {
     label.className = 'form-label';
     label.htmlFor = input.id;
     label.textContent = field.label + (field.required ? ' *' : '');
-    group.append(label, input);
-    st.fieldset.append(group);
+    group.append(label, editorNode(input));
+    st.fieldset.insertBefore(group, actions);
     st.addEditors[field.id] = input;
 
-    st.cols.append(document.createElement('col'));
+    const dataCol = document.createElement('col');
+    if (field.type === 'Choice') dataCol.className = 'col-type';
+    st.cols.append(dataCol);
     const th = document.createElement('th');
+    const head = document.createElement('span');
+    const heading = document.createElement('span');
     th.scope = 'col';
-    th.append(field.label, ' ');
-    const sort = button(`Сортировать: ${field.label}`, 'reg-sort-btn', 'asc', () => {
+    head.className = 'reg-head';
+    heading.textContent = field.label;
+    const sort = button(`Сортировать: ${field.label}`, 'reg-sort-btn', null, () => {
       st.sort = {field: field.id, asc: st.sort.field !== field.id || !st.sort.asc};
       render(st);
     });
-    th.append(sort);
+    head.append(heading, sort);
+    th.append(head);
     st.header.append(th);
     st.sortHeaders.push({field, th, sort});
   }
@@ -348,7 +506,10 @@ function mount(key, spec) {
     if (!values) return;
     // Не передаём пустые поля: пустые Any остаются нетронутыми.
     for (const key of Object.keys(values)) if (!values[key]) delete values[key];
-    write(['AddRecord', st.tableId, null, values], () => st.form.reset());
+    write(['AddRecord', st.tableId, null, values], () => {
+      st.form.reset();
+      companyPickers.get(st.addEditors.company_id)?.reset();
+    });
   });
   st.filter.addEventListener('input', () => render(st));
   tab.addEventListener('click', () => switchTab(key));
@@ -384,12 +545,13 @@ function render(st) {
     if (sorted) th.setAttribute('aria-sort', st.sort.asc ? 'ascending' : 'descending');
     else th.removeAttribute('aria-sort');
     sort.classList.toggle('on', sorted);
-    sort.innerHTML = icon(sorted && !st.sort.asc ? 'desc' : 'asc');
+    sort.innerHTML = sortIcon(!sorted || st.sort.asc);
   }
   const rows = st.rows.filter(row => row.id === st.edit?.id || !query || st.spec.fields.some(
     field => displayValue(field, row[field.id]).toLocaleLowerCase('ru').includes(query)));
   rows.sort((a, b) => (st.sort.asc ? 1 : -1) * collator.compare(
     displayValue(sortField, a[sortField.id]), displayValue(sortField, b[sortField.id])) || a.id - b.id);
+  companyPickers.get(st.edit?.editors.company_id)?.close();
   const fragment = document.createDocumentFragment();
   for (const row of rows) fragment.append(makeRow(st, row));
   st.body.replaceChildren(fragment);
@@ -399,17 +561,92 @@ function render(st) {
   updateControls();
 }
 
+function websiteUrl(value) {
+  const text = value.trim();
+  if (!text || /[\u0000-\u001f\u007f\\]/.test(text)) return null;
+  const http = /^https?:\/\//i.test(text);
+  const bareWithPort = /^[^/:?#]+:\d+(?:[/?#]|$)/.test(text);
+  if (!http && /^[a-z][a-z\d+.-]*:/i.test(text) && !bareWithPort) return null;
+  try {
+    const url = new URL(http ? text : text.startsWith('//') ? `https:${text}` : `https://${text}`);
+    // Не превращаем user:password@host и URL нестандартных протоколов в ссылки.
+    return url.username || url.password ? null : url.href;
+  } catch {
+    return null;
+  }
+}
+function copyInFrame(text) {
+  // В iframe Grist доступ к Clipboard API может не быть делегирован.
+  const previous = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+  document.body.append(field);
+  field.focus({preventScroll: true});
+  field.select();
+  try { return document.execCommand('copy'); }
+  catch { return false; }
+  finally {
+    field.remove();
+    previous?.focus({preventScroll: true});
+  }
+}
+async function copyEmail(email, btn) {
+  const status = $('copyStatus');
+  status.textContent = '';
+  try {
+    if (!navigator.clipboard) throw new Error('Clipboard API недоступен');
+    await navigator.clipboard.writeText(email);
+  } catch {
+    if (!copyInFrame(email)) {
+      showError('Не удалось скопировать почту. Выделите адрес и скопируйте его вручную.');
+      return;
+    }
+  }
+  status.textContent = 'Почта скопирована';
+  btn.classList.add('copied');
+  btn.innerHTML = icon('save');
+  btn.title = 'Почта скопирована';
+  setTimeout(() => {
+    btn.classList.remove('copied');
+    btn.innerHTML = icon('copy');
+    btn.title = 'Скопировать почту';
+  }, 1400);
+}
+function renderCell(td, field, value) {
+  const text = displayValue(field, value);
+  if (field.inputMode) td.classList.add('reg-mono');
+  if (field.id === 'email' && text.trim()) {
+    const wrap = document.createElement('span');
+    const address = document.createElement('span');
+    wrap.className = 'reg-email';
+    address.className = 'reg-email-text';
+    address.textContent = text;
+    wrap.append(address, button('Скопировать почту', 'copy-btn', 'copy', event => copyEmail(text, event.currentTarget)));
+    td.append(wrap);
+  } else if (field.id === 'website') {
+    const href = websiteUrl(text);
+    if (!href) { td.textContent = text; return; }
+    const link = document.createElement('a');
+    link.className = 'reg-link';
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = text;
+    td.append(link);
+  } else {
+    td.textContent = text;
+  }
+}
 function makeRow(st, row) {
   const tr = document.createElement('tr');
   const edit = st.edit?.id === row.id ? st.edit : null;
   tr.classList.toggle('editing', Boolean(edit));
   for (const field of st.spec.fields) {
     const td = tr.insertCell();
-    if (edit) td.append(edit.editors[field.id]);
-    else {
-      td.textContent = displayValue(field, row[field.id]);
-      if (field.inputMode) td.classList.add('reg-mono');
-    }
+    if (edit) td.append(editorNode(edit.editors[field.id]));
+    else renderCell(td, field, row[field.id]);
   }
   const actions = tr.insertCell();
   actions.className = 'reg-actions';
@@ -420,7 +657,7 @@ function makeRow(st, row) {
     wrap.append(button(`Сохранить: ${name}`, 'cell-edit-btn save', 'save', () => saveEdit(st)),
       button('Отменить правку', 'cell-edit-btn cancel', 'cancel', () => endEdit(st)));
     tr.addEventListener('keydown', event => {
-      if (event.target.tagName !== 'INPUT' || writing) return;
+      if (event.defaultPrevented || event.target.tagName !== 'INPUT' || writing) return;
       if (event.key === 'Enter') { event.preventDefault(); saveEdit(st); }
       if (event.key === 'Escape') { event.preventDefault(); endEdit(st); }
     });
@@ -500,10 +737,13 @@ async function load(renderEdits) {
     }));
     for (const {st, id, rows} of resolved) { st.tableId = id; st.rows = rows; }
     const contacts = states.contacts;
-    const companyField = contacts.spec.fields.find(field => field.type === 'Ref:Companies');
-    companyNames = new Map(states.companies.rows.map(row => [row.id, recordName(states.companies, row)]));
-    const select = contacts.addEditors[companyField.id];
-    fillOptions(select, companyField, select.value);
+    const names = new Map(states.companies.rows.map(row => [row.id, recordName(states.companies, row)]));
+    const namesChanged = names.size !== companyNames.size || Array.from(names).some(([id, name]) => companyNames.get(id) !== name);
+    companyNames = names;
+    if (namesChanged) {
+      companyPickers.get(contacts.addEditors.company_id)?.refresh();
+      companyPickers.get(contacts.edit?.editors.company_id)?.refresh();
+    }
     ready = true;
     for (const st of Object.values(states)) {
       if (renderEdits || !st.edit) render(st);
