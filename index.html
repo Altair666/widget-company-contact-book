@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Контакты и компании</title>
+<meta name="referrer" content="no-referrer">
+<script src="https://db.mp-lab.ru/grist-plugin-api.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f7f7;--surf:#FFF;--surf2:#f7f7f7;--surf3:#e5e5e5;
+  --brd:#DEDAD2;--brd2:#C4C0B6;
+  --tx:#18170F;--tx2:#6A6860;--tx3:#9E9C94;
+  --acc:#1E4ED8;--acc-bg:#EEF2FF;--acc-brd:#C7D2FE;
+  --grn:#0D6E4E;--grn-bg:#ECFDF5;--grn-brd:#A7F3D0;
+  --red:#991B1B;--red-bg:#FEF2F2;--red-brd:#FECACA;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+  --r:4pt;--r2:4pt;
+}
+html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;color:var(--tx);background:var(--bg)}
+[hidden]{display:none!important}
+.app{height:100%;overflow:hidden;display:flex;flex-direction:column}
+.topbar{background:var(--surf);border-bottom:1px solid var(--brd);display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px 0 0;flex-shrink:0}
+.tabbar{display:flex;align-items:flex-end}
+.tab-btn{font-family:inherit;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);background:var(--surf2);border:1px solid var(--brd);border-bottom:1px solid var(--brd);border-radius:0;padding:6px 18px;cursor:pointer;transition:background .1s,color .1s;margin-bottom:-1px}
+.tab-btn:hover{background:var(--surf3);color:var(--tx)}
+.tab-btn.active{background:var(--bg);color:var(--tx);border-bottom-color:var(--bg);font-weight:700;z-index:2}
+.conn-dot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0}
+.conn-dot.ok{background:var(--grn)}
+.conn-lbl{font-size:11px;color:var(--tx3)}
+.conn-status{position:fixed;left:10px;bottom:6px;display:flex;align-items:center;gap:6px;font-size:10px;color:var(--tx3);background:var(--surf2);border:1px solid var(--brd);border-radius:4pt;padding:1px 7px;z-index:10}
+.ver-footer{position:fixed;right:10px;bottom:6px;font-family:var(--mono);font-size:10px;color:var(--tx3);background:var(--surf2);border:1px solid var(--brd);border-radius:4pt;padding:1px 7px;z-index:10}
+.main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:0;padding-bottom:26px}
+.panel{background:var(--surf);border:1px solid var(--brd);border-radius:0;flex-shrink:0}
+.panel+.panel{border-top:none}
+.ph{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 12px;border-bottom:1px solid var(--brd);background:var(--surf2)}
+.ph-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2)}
+.ph.reg-ph{position:sticky;top:0;z-index:5;justify-content:flex-start}
+.pb{padding:10px 12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--tx2)}
+.form-input{height:32px;border:1px solid var(--brd);border-radius:var(--r);background:#f7f7f7;padding:0 9px;font-family:inherit;font-size:12px;color:var(--tx);outline:none;transition:border-color .15s,background .15s;width:100%}
+.form-input:focus{border-color:var(--acc);background:var(--surf)}
+.form-input::placeholder{color:var(--tx3)}
+.form-select{height:32px;border:1px solid var(--brd);border-radius:var(--r);background:#f7f7f7;padding:0 9px;font-family:inherit;font-size:12px;color:var(--tx);outline:none;width:100%;cursor:pointer;transition:border-color .15s}
+.form-select:focus{border-color:var(--acc)}
+.btn-add{display:flex;align-items:center;justify-content:center;gap:6px;background:#16b378;color:#fff;border:none;border-radius:var(--r);padding:9px 16px;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s;width:100%}
+.btn-add:hover{opacity:.88}
+.btn-add:active{transform:scale(.98)}
+.btn-add:disabled{opacity:.35;cursor:not-allowed}
+.reg-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
+.reg-table th{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);padding:5px 8px;text-align:center;background:var(--surf2);white-space:nowrap;position:sticky;top:77px;z-index:3}
+.reg-table th::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--brd)}
+.reg-table td{padding:6px 8px;border-bottom:1px solid var(--brd);vertical-align:middle;text-align:center;line-height:18px}
+.reg-table tr:last-child td{border-bottom:none}
+.reg-table tr:hover td{background:var(--surf2)}
+.reg-mono{font-family:var(--mono);font-size:11px;white-space:nowrap}
+.reg-empty{padding:16px;text-align:center;color:var(--tx3);font-size:12px}
+.reg-filter-bar{padding:8px 12px;background:var(--surf2);border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:8px;position:sticky;top:32px;z-index:4}
+.reg-filter-wrap{position:relative;flex:1}
+.reg-filter-input{width:100%;height:28px;border:1px solid var(--brd);border-radius:var(--r);padding:0 9px 0 28px;font-family:inherit;font-size:12px;background:#fff;outline:none;color:var(--tx)}
+.reg-filter-input:focus{border-color:var(--acc)}
+.reg-filter-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--tx3);pointer-events:none}
+.reg-sort-btn{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:none;border-radius:3px;background:transparent;color:var(--tx3);cursor:pointer;padding:0;flex-shrink:0;opacity:.45;transition:all .1s}
+.reg-sort-btn.on{opacity:1;color:var(--grn)}
+.reg-sort-btn:hover{background:var(--grn-bg);color:var(--grn);opacity:1}
+.modal-overlay{position:fixed;inset:0;background:rgba(24,23,15,.35);z-index:500;display:flex;align-items:center;justify-content:center}
+.modal-box{background:var(--surf);border:1px solid var(--brd);border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:16px;width:min(360px,calc(100% - 40px))}
+.modal-title{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:8px}
+.modal-text{font-family:var(--mono);font-size:12px;color:var(--tx2);word-break:break-word;margin-bottom:14px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end}
+.modal-btn{font-family:inherit;font-size:12px;font-weight:500;border-radius:var(--r);padding:7px 14px;cursor:pointer;border:1px solid var(--brd);background:var(--surf2);color:var(--tx);transition:background .1s}
+.modal-btn.cancel:hover{background:var(--surf3)}
+.modal-btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.modal-btn.danger:hover{opacity:.9}
+.reg-table td.reg-actions{white-space:nowrap;text-align:center;padding:2px;vertical-align:middle}
+.reg-actions-wrap{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+.cell-edit-btn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid transparent;border-radius:4pt;background:transparent;color:#E07B1F;cursor:pointer;flex-shrink:0;transition:all .1s;padding:0}
+.cell-edit-btn:hover{background:#FFF4E6;color:#C5651A;border-color:#F5D4A0}
+.cell-edit-btn.save{color:var(--grn)}
+.cell-edit-btn.save:hover{background:var(--grn-bg);color:var(--grn);border-color:var(--grn-brd)}
+.cell-edit-btn.cancel{color:var(--red)}
+.cell-edit-btn.cancel:hover{background:var(--red-bg);color:var(--red);border-color:var(--red-brd)}
+.cell-edit-btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+.tag{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:4pt}
+.tag-blue{background:var(--acc-bg);color:var(--acc)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:4pt}
+.book-page,.book-page .panel{min-width:0}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;border:0;min-width:0;margin-bottom:10px}
+.form-group{min-width:0}
+.form-actions{display:flex;justify-content:flex-end}
+.btn-add{width:auto}
+.ph.reg-ph{justify-content:space-between}
+.reg-table th{top:77px;white-space:normal;overflow-wrap:anywhere}
+.reg-table td{text-align:left;overflow-wrap:anywhere}
+.reg-table .reg-mono{white-space:normal}
+.reg-table .reg-actions-wrap{flex-direction:row}
+.reg-table .form-input,.reg-table .form-select{height:26px;font-size:11px}
+.reg-table tr.editing td{background:var(--acc-bg)}
+.reg-table th{text-align:left}
+.reg-table .col-actions{width:62px}
+.book-error{padding:7px 12px;color:var(--red);background:var(--red-bg);border-bottom:1px solid var(--red-brd);overflow-wrap:anywhere}
+.modal-overlay{width:100%;height:100%;max-width:none;max-height:none;border:0}
+.modal-overlay:not([open]){display:none}
+.modal-overlay::backdrop{background:transparent}
+.modal-box{max-height:calc(100% - 24px);overflow:auto}
+@media (max-width:620px){
+  .reg-table th,.reg-table td{padding-left:4px;padding-right:4px}
+  .reg-table .col-actions{width:50px}
+  .reg-table th{letter-spacing:0;font-size:9px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="tabbar" role="tablist" aria-label="Справочники">
+      <button type="button" class="tab-btn active" id="tab-contacts" role="tab" aria-selected="true" aria-controls="page-contacts">Контакты</button>
+      <button type="button" class="tab-btn" id="tab-companies" role="tab" aria-selected="false" aria-controls="page-companies" tabindex="-1">Компании</button>
+    </div>
+  </header>
+  <div class="book-error" id="bookError" role="alert" hidden></div>
+  <main class="main" id="main"></main>
+</div>
+
+<dialog class="modal-overlay" id="modalOverlay" aria-labelledby="modalTitle" aria-describedby="modalText">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Точно удалить?</div>
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" id="modalCancel" type="button" autofocus>Отмена</button>
+      <button class="modal-btn danger" id="modalOk" type="button">Удалить</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="conn-status" role="status">
+  <div class="conn-dot" id="connDot"></div>
+  <span class="conn-lbl" id="connLbl">Ожидание Grist…</span>
+</div>
+<footer class="ver-footer">v0.01.0</footer>
+
+<template id="pageTemplate">
+  <section class="book-page" role="tabpanel">
+    <div class="panel">
+      <div class="ph"><span class="ph-title" data-part="addTitle"></span></div>
+      <form class="pb">
+        <fieldset class="form-grid" disabled></fieldset>
+        <div class="form-actions">
+          <button class="btn-add" type="submit" disabled>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-part="addLabel"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="ph reg-ph"><span class="ph-title" data-part="listTitle"></span><span class="tag tag-blue" data-part="count" aria-live="polite"></span></div>
+      <div class="reg-filter-bar">
+        <div class="reg-filter-wrap">
+          <svg class="reg-filter-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="search" class="reg-filter-input" placeholder="Поиск по справочнику…" aria-label="Поиск по справочнику">
+        </div>
+      </div>
+      <table class="reg-table">
+        <colgroup></colgroup>
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="reg-empty" data-part="empty" role="status">Загрузка…</div>
+    </div>
+  </section>
+</template>
+
+<script>
+'use strict';
+
+// Типы и идентификаторы сверены со схемой Grist; Any без формулы — пустой столбец.
+const schema = {
+  contacts: {
+    table: 'Contacts', title: 'Контакты', add: 'Добавить контакт', name: 'contact_name',
+    fields: [
+      {id: 'contact_name', label: 'ФИО', type: 'Text', required: true},
+      {id: 'company_id', label: 'Компания', type: 'Ref:Companies'},
+      {id: 'position', label: 'Должность', type: 'Text'},
+      {id: 'email', label: 'Почта', type: 'Text', inputMode: 'email'},
+      {id: 'phone', label: 'Телефон', type: 'Text', inputMode: 'tel'}
+    ]
+  },
+  companies: {
+    table: 'Companies', title: 'Компании', add: 'Добавить компанию', name: 'Name',
+    fields: [
+      {id: 'Name', label: 'Организация', type: 'Text', required: true},
+      {id: 'address', label: 'Адрес', type: 'Any'},
+      {id: 'website', label: 'Сайт', type: 'Any', inputMode: 'url'},
+      {id: 'type', label: 'Тип', type: 'Choice', choices: ['клиент', 'прочее']}
+    ]
+  }
+};
+const icons = {
+  edit: '<path d="m13.5 6.5 4 4M4 20l4-.8L20 7l-4-4L4 15z"/>',
+  remove: '<path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/>',
+  save: '<path d="m5 12 4 4L19 6"/>',
+  cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
+  asc: '<path d="m7 14 5-5 5 5"/>',
+  desc: '<path d="m7 10 5 5 5-5"/>'
+};
+function icon(name, size = 12) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+}
+const $ = id => document.getElementById(id);
+const main = $('main');
+const modal = $('modalOverlay');
+const states = {};
+const collator = new Intl.Collator('ru', {sensitivity: 'base', numeric: true});
+let companyNames = new Map();
+let active = 'contacts';
+let ready = false;
+let writing = false;
+let pendingRemoval;
+let refreshTask;
+let refreshTimer;
+
+function showError(message) {
+  $('bookError').textContent = message;
+  $('bookError').hidden = !message;
+}
+function showStatus(message, ok) {
+  $('connLbl').textContent = message;
+  $('connDot').classList.toggle('ok', ok);
+}
+function button(label, className, glyph, onclick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = className;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = icon(glyph);
+  btn.addEventListener('click', onclick);
+  return btn;
+}
+function recordName(st, row) {
+  return String(row[st.spec.name] ?? '').trim() || `#${row.id}`;
+}
+function displayValue(field, value) {
+  if (field.type === 'Ref:Companies') return value ? (companyNames.get(value) ?? `#${value}`) : '';
+  return value == null ? '' : String(value);
+}
+function fillOptions(control, field, selected) {
+  const ref = field.type === 'Ref:Companies';
+  const choices = ref
+    ? Array.from(companyNames, ([id, name]) => [String(id), name]).sort((a, b) => collator.compare(a[1], b[1]))
+    : field.choices.map(value => [value, value]);
+  control.replaceChildren(new Option(ref ? '— Без компании —' : '— Не выбрано —', ''));
+  if (selected && !choices.some(([key]) => key === selected)) choices.unshift([selected, ref ? `#${selected}` : selected]);
+  for (const [key, label] of choices) control.add(new Option(label, key));
+  control.value = selected;
+}
+function editor(field, value, id) {
+  const select = field.type === 'Ref:Companies' || field.type === 'Choice';
+  const el = document.createElement(select ? 'select' : 'input');
+  el.className = select ? 'form-select' : 'form-input';
+  el.id = id;
+  el.name = field.id;
+  el.required = Boolean(field.required);
+  el.setAttribute('aria-label', field.label);
+  if (select) {
+    fillOptions(el, field, value ? String(value) : '');
+  } else {
+    el.type = 'text';
+    if (field.inputMode) el.inputMode = field.inputMode;
+    el.value = displayValue(field, value);
+    if (field.required) {
+      el.addEventListener('input', () => el.setCustomValidity(''));
+      el.addEventListener('change', () => el.setCustomValidity(el.value.trim() ? '' : 'Заполните это поле.'));
+    }
+  }
+  return el;
+}
+function getValues(st, editors) {
+  const values = {};
+  for (const field of st.spec.fields) {
+    const el = editors[field.id];
+    if (field.required) el.setCustomValidity(el.value.trim() ? '' : 'Заполните это поле.');
+    if (!el.reportValidity()) return null;
+    values[field.id] = field.type === 'Ref:Companies' ? Number(el.value) : el.value.trim();
+  }
+  return values;
+}
+function mount(key, spec) {
+  const el = $('pageTemplate').content.firstElementChild.cloneNode(true);
+  const tab = $(`tab-${key}`);
+  el.id = `page-${key}`;
+  el.setAttribute('aria-labelledby', tab.id);
+  el.hidden = key !== active;
+  const part = name => el.querySelector(`[data-part="${name}"]`);
+  const st = states[key] = {
+    key, spec, tab, el, rows: [], edit: null, sort: {field: spec.name, asc: true},
+    form: el.querySelector('form'), fieldset: el.querySelector('fieldset'), addBtn: el.querySelector('.btn-add'),
+    filter: el.querySelector('.reg-filter-input'), table: el.querySelector('table'), cols: el.querySelector('colgroup'),
+    header: el.querySelector('thead tr'), body: el.querySelector('tbody'), count: part('count'), empty: part('empty'),
+    addEditors: {}, sortHeaders: []
+  };
+  part('addTitle').textContent = spec.add;
+  part('addLabel').textContent = spec.add;
+  part('listTitle').textContent = spec.title;
+  st.filter.setAttribute('aria-label', `Поиск: ${spec.title.toLowerCase()}`);
+  for (const field of spec.fields) {
+    const group = document.createElement('div');
+    group.className = 'form-group';
+    const label = document.createElement('label');
+    const input = editor(field, '', `${key}-new-${field.id}`);
+    label.className = 'form-label';
+    label.htmlFor = input.id;
+    label.textContent = field.label + (field.required ? ' *' : '');
+    group.append(label, input);
+    st.fieldset.append(group);
+    st.addEditors[field.id] = input;
+
+    st.cols.append(document.createElement('col'));
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.append(field.label, ' ');
+    const sort = button(`Сортировать: ${field.label}`, 'reg-sort-btn', 'asc', () => {
+      st.sort = {field: field.id, asc: st.sort.field !== field.id || !st.sort.asc};
+      render(st);
+    });
+    th.append(sort);
+    st.header.append(th);
+    st.sortHeaders.push({field, th, sort});
+  }
+  const col = document.createElement('col');
+  col.className = 'col-actions';
+  st.cols.append(col);
+  const th = document.createElement('th');
+  th.scope = 'col';
+  th.setAttribute('aria-label', 'Действия');
+  st.header.append(th);
+  st.form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!ready || writing) return;
+    const values = getValues(st, st.addEditors);
+    if (!values) return;
+    // Не передаём пустые поля: пустые Any остаются нетронутыми.
+    for (const key of Object.keys(values)) if (!values[key]) delete values[key];
+    write(['AddRecord', st.tableId, null, values], () => st.form.reset());
+  });
+  st.filter.addEventListener('input', () => render(st));
+  tab.addEventListener('click', () => switchTab(key));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const target = event.key === 'Home' ? 'contacts' : event.key === 'End' ? 'companies' : key === 'contacts' ? 'companies' : 'contacts';
+    switchTab(target);
+    states[target].tab.focus();
+  });
+  main.append(el);
+}
+
+function switchTab(key) {
+  if (active === key) return;
+  active = key;
+  for (const st of Object.values(states)) {
+    const selected = st.key === key;
+    st.el.hidden = !selected;
+    st.tab.classList.toggle('active', selected);
+    st.tab.setAttribute('aria-selected', String(selected));
+    st.tab.tabIndex = selected ? 0 : -1;
+  }
+  main.scrollTop = 0;
+  scheduleRefresh();
+}
+
+function render(st) {
+  const query = st.filter.value.trim().toLocaleLowerCase('ru');
+  const sortField = st.spec.fields.find(field => field.id === st.sort.field);
+  for (const {field, th, sort} of st.sortHeaders) {
+    const sorted = field === sortField;
+    if (sorted) th.setAttribute('aria-sort', st.sort.asc ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+    sort.classList.toggle('on', sorted);
+    sort.innerHTML = icon(sorted && !st.sort.asc ? 'desc' : 'asc');
+  }
+  const rows = st.rows.filter(row => row.id === st.edit?.id || !query || st.spec.fields.some(
+    field => displayValue(field, row[field.id]).toLocaleLowerCase('ru').includes(query)));
+  rows.sort((a, b) => (st.sort.asc ? 1 : -1) * collator.compare(
+    displayValue(sortField, a[sortField.id]), displayValue(sortField, b[sortField.id])) || a.id - b.id);
+  const fragment = document.createDocumentFragment();
+  for (const row of rows) fragment.append(makeRow(st, row));
+  st.body.replaceChildren(fragment);
+  st.count.textContent = rows.length === st.rows.length ? String(rows.length) : `${rows.length} / ${st.rows.length}`;
+  st.empty.hidden = rows.length > 0;
+  st.empty.textContent = query ? 'Ничего не найдено' : ready ? 'Нет записей' : 'Нет данных';
+  updateControls();
+}
+
+function makeRow(st, row) {
+  const tr = document.createElement('tr');
+  const edit = st.edit?.id === row.id ? st.edit : null;
+  tr.classList.toggle('editing', Boolean(edit));
+  for (const field of st.spec.fields) {
+    const td = tr.insertCell();
+    if (edit) td.append(edit.editors[field.id]);
+    else {
+      td.textContent = displayValue(field, row[field.id]);
+      if (field.inputMode) td.classList.add('reg-mono');
+    }
+  }
+  const actions = tr.insertCell();
+  actions.className = 'reg-actions';
+  const wrap = document.createElement('div');
+  wrap.className = 'reg-actions-wrap';
+  const name = recordName(st, row);
+  if (edit) {
+    wrap.append(button(`Сохранить: ${name}`, 'cell-edit-btn save', 'save', () => saveEdit(st)),
+      button('Отменить правку', 'cell-edit-btn cancel', 'cancel', () => endEdit(st)));
+    tr.addEventListener('keydown', event => {
+      if (event.target.tagName !== 'INPUT' || writing) return;
+      if (event.key === 'Enter') { event.preventDefault(); saveEdit(st); }
+      if (event.key === 'Escape') { event.preventDefault(); endEdit(st); }
+    });
+  } else {
+    wrap.append(button(`Редактировать: ${name}`, 'cell-edit-btn', 'edit', () => startEdit(st, row)),
+      button(`Удалить: ${name}`, 'cell-edit-btn cancel', 'remove', () => askRemoval(st, row)));
+  }
+  actions.append(wrap);
+  return tr;
+}
+function startEdit(st, row) {
+  const editors = {};
+  for (const field of st.spec.fields) editors[field.id] = editor(field, row[field.id], `${st.key}-edit-${field.id}`);
+  st.edit = {id: row.id, original: row, editors};
+  render(st);
+  editors[st.spec.name].focus();
+}
+function endEdit(st) {
+  st.edit = null;
+  render(st);
+}
+function saveEdit(st) {
+  if (!st.edit || !ready || writing) return;
+  const {id, original, editors} = st.edit;
+  const values = getValues(st, editors);
+  if (!values) return;
+  const changes = {};
+  for (const field of st.spec.fields) {
+    const before = field.type === 'Ref:Companies' ? Number(original[field.id] || 0) : displayValue(field, original[field.id]).trim();
+    if (values[field.id] !== before) changes[field.id] = values[field.id];
+  }
+  if (!Object.keys(changes).length) { endEdit(st); return; }
+  write(['UpdateRecord', st.tableId, id, changes], () => { st.edit = null; });
+}
+
+function askRemoval(st, row) {
+  if (!ready || writing) return;
+  pendingRemoval = ['RemoveRecord', st.tableId, row.id];
+  $('modalText').textContent = recordName(st, row) + (st.key === 'companies' && states.contacts.rows.some(contact => contact.company_id === row.id)
+    ? ' — у связанных контактов поле «Компания» будет очищено.' : '');
+  modal.showModal();
+  $('modalCancel').focus();
+}
+$('modalCancel').addEventListener('click', () => { pendingRemoval = null; modal.close(); });
+modal.addEventListener('cancel', () => { pendingRemoval = null; });
+$('modalOk').addEventListener('click', () => {
+  const action = pendingRemoval;
+  pendingRemoval = null;
+  modal.close();
+  if (action) write(action);
+});
+
+function updateControls() {
+  for (const st of Object.values(states)) {
+    const unavailable = !ready || writing;
+    st.addBtn.disabled = unavailable;
+    st.fieldset.disabled = unavailable;
+    st.body.querySelectorAll('button, input, select').forEach(el => { el.disabled = unavailable; });
+    // Одна правка на вкладку: нельзя незаметно бросить открытый редактор.
+    if (!unavailable && st.edit) st.body.querySelectorAll('tr:not(.editing) .cell-edit-btn:not(.cancel)').forEach(el => { el.disabled = true; });
+  }
+}
+function records(spec, table) {
+  if (!Array.isArray(table.id)) throw new Error(`Не удалось прочитать строки ${spec.table}.`);
+  for (const field of spec.fields) {
+    if (!Array.isArray(table[field.id])) throw new Error(`В ${spec.table} нет столбца ${field.id}.`);
+  }
+  return table.id.map((id, i) => Object.fromEntries([['id', id], ...spec.fields.map(field => [field.id, table[field.id][i]])]));
+}
+async function load(renderEdits) {
+  try {
+    const tables = await grist.docApi.listTables();
+    const resolved = await Promise.all(Object.values(states).map(async st => {
+      const id = tables.find(name => name.toLowerCase() === st.spec.table.toLowerCase());
+      if (!id) throw new Error(`В документе нет таблицы ${st.spec.table}.`);
+      return {st, id, rows: records(st.spec, await grist.docApi.fetchTable(id))};
+    }));
+    for (const {st, id, rows} of resolved) { st.tableId = id; st.rows = rows; }
+    const contacts = states.contacts;
+    const companyField = contacts.spec.fields.find(field => field.type === 'Ref:Companies');
+    companyNames = new Map(states.companies.rows.map(row => [row.id, recordName(states.companies, row)]));
+    const select = contacts.addEditors[companyField.id];
+    fillOptions(select, companyField, select.value);
+    ready = true;
+    for (const st of Object.values(states)) {
+      if (renderEdits || !st.edit) render(st);
+    }
+    updateControls();
+    showStatus('Grist подключён', true);
+  } catch (error) {
+    ready = false;
+    updateControls();
+    for (const st of Object.values(states)) {
+      if (!st.rows.length) st.empty.textContent = error.message || 'Ошибка чтения данных';
+    }
+    showStatus(error.message || 'Ошибка чтения данных Grist', false);
+  }
+}
+function refresh(renderEdits = false) {
+  if (!refreshTask) refreshTask = load(renderEdits).finally(() => { refreshTask = null; });
+  return refreshTask;
+}
+function scheduleRefresh() {
+  if (refreshTimer || writing || !window.grist) return;
+  refreshTimer = setTimeout(() => { refreshTimer = null; if (!writing) refresh(); }, 200);
+}
+async function write(action, onSuccess = () => {}) {
+  if (!ready || writing) return;
+  writing = true;
+  showError('');
+  updateControls();
+  try {
+    // Не даём начатому до записи чтению затереть свежий результат.
+    if (refreshTask) await refreshTask;
+    await grist.docApi.applyUserActions([action]);
+    onSuccess();
+    await refresh(true);
+  } catch (error) {
+    showError(`Grist не принял изменение: ${error.message || error}`);
+  } finally {
+    writing = false;
+    updateControls();
+  }
+}
+
+for (const [key, spec] of Object.entries(schema)) mount(key, spec);
+if (window.grist) {
+  grist.ready({requiredAccess: 'full'});
+  grist.onRecords(scheduleRefresh);
+  refresh();
+  setInterval(scheduleRefresh, 20000);
+} else {
+  showStatus('Grist API недоступен', false);
+  for (const st of Object.values(states)) st.empty.textContent = 'Откройте виджет внутри документа Grist.';
+}
+</script>
+</body>
+</html>
