@@ -197,7 +197,7 @@ html,body{height:100%;overflow:hidden;font-family:var(--sans);font-size:13px;col
   <span class="conn-lbl" id="connLbl">Ожидание Grist…</span>
 </div>
 <div id="copyStatus" class="sr-only" role="status"></div>
-<footer class="ver-footer">v0.03.0</footer>
+<footer class="ver-footer">v0.04.0</footer>
 
 <template id="pageTemplate">
   <section class="book-page" role="tabpanel">
@@ -463,6 +463,20 @@ function getValues(st, editors) {
   }
   return values;
 }
+function normalizeCompanyQuotes(name) {
+  let inside = false;
+  return name.replace(/"/g, (quote, index) => {
+    const left = name[index - 1] ?? '';
+    const right = name[index + 1] ?? '';
+    const hasLeft = /\S/u.test(left);
+    const hasRight = /\S/u.test(right);
+    if (!hasLeft && !hasRight) return quote;
+    // Если символы с обеих сторон, учитываем границы и уже открытую пару.
+    const opening = hasRight && (!hasLeft || '([{«'.includes(left) || (!inside && !')]}»,.;:'.includes(right)));
+    inside = opening;
+    return opening ? '«' : '»';
+  });
+}
 function mount(key, spec) {
   const el = $('pageTemplate').content.firstElementChild.cloneNode(true);
   const tab = $(`tab-${key}`);
@@ -525,6 +539,7 @@ function mount(key, spec) {
     if (!ready || writing) return;
     const values = getValues(st, st.addEditors);
     if (!values) return;
+    if (key === 'companies') values[spec.name] = normalizeCompanyQuotes(values[spec.name]);
     // Не передаём пустые поля: пустые Any остаются нетронутыми.
     for (const key of Object.keys(values)) if (!values[key]) delete values[key];
     write(['AddRecord', st.tableId, null, values], () => {
